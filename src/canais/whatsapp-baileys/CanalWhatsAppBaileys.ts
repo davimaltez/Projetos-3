@@ -1,5 +1,6 @@
 import makeWASocket, {
   DisconnectReason,
+  fetchLatestWaWebVersion,
   isJidBroadcast,
   isJidGroup,
   isJidNewsletter,
@@ -146,9 +147,17 @@ export class CanalWhatsAppBaileys implements CanalMensagens {
     const { state, saveCreds } = await useMultiFileAuthState(this.pastaSessao);
     console.log("[whatsapp] conectando...");
 
+    // Uma revisão desatualizada do WhatsApp Web pode ser recusada com código 405.
+    const { version, isLatest } = await fetchLatestWaWebVersion({ timeout: 5_000 });
+    if (this.encerrando) return;
+    if (!isLatest) {
+      console.warn("[whatsapp] falha ao consultar a versão do WhatsApp Web. Usando a versão do Baileys.");
+    }
+
     const socket = makeWASocket({
       auth: state,
       logger: this.logger,
+      version,
       // Não aparecer "online" o tempo todo: o celular continua recebendo
       // notificações normalmente e o número parece menos com um robô.
       markOnlineOnConnect: false,

@@ -159,7 +159,14 @@ async function main(): Promise<void> {
   await canal.iniciar(async (mensagem) => {
     // O gestor vem antes: ele só intercepta pedido de relatório e código; o resto segue adiante.
     if (fluxoDoGestor && await fluxoDoGestor.processarSeGestor(mensagem)) return;
-    if (await fluxoDoOperador.processarSeOperador(mensagem)) return;
+    const tratadoComoOperador = await fluxoDoOperador.processarSeOperador(mensagem);
+    if (mensagem.texto.trim().toLocaleLowerCase("pt-BR") === "fila") {
+      console.info("[roteamento]", {
+        pid: process.pid,
+        destino: tratadoComoOperador ? "operador" : "cliente",
+      });
+    }
+    if (tratadoComoOperador) return;
     await atendimento.processar(mensagem);
   });
 
